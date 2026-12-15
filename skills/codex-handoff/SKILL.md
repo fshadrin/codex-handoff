@@ -7,6 +7,15 @@ description: Use when a coding task is big enough to hand to Codex (OpenAI's cod
 
 Claude runs the task: it writes the brief, verifies the work and talks to the user. Codex (OpenAI's coding agent, running GPT 6.3) is the builder, an equal thinking partner on big decisions, and the independent challenger. Both should ask whether the idea solves the user's real problem before anyone builds it.
 
+**Who is who below:**
+
+- **Claude** is this session: it coordinates, and builds where a mode says so.
+- **Fresh Opus** is a Claude subagent started with `model: opus` that hasn't seen this conversation.
+- **Codex** is the builder or thinking partner, in its own session.
+- **Fresh Codex** is a new Codex session that didn't build or plan the work.
+
+Where a step needs fresh Opus and the user's plan doesn't offer it, say so and stop before that step. Never swap in a weaker model silently: the user may approve another one for that task.
+
 Extra usage goes where it can change the outcome: competing ideas, testing the riskiest assumption, trying the real thing, independent review. It never goes on busywork: in a side-by-side test, long plans written for another model cost more and scored no better.
 
 ## Set up the job
@@ -16,7 +25,7 @@ If the project, the target or a key fact is missing from the request, ask one sh
 Settle these in order, then do the work as **one** workflow. Tell the user the result in one line ("Max quality, Big: Codex and I each propose an approach, then Codex builds").
 
 1. **Project rules.** Read the project's AGENTS.md, whatever it points to for current authority, and the project's memory. **Project rules beat this skill.** Pull out who may build, review or judge, the required approvals and verdicts, the evidence to keep, and limits on subagents, engine calls, data, spending, pushes and merges. Add those gates to the workflow even where this skill asks for less, and copy the limits into the brief.
-   - Use only the roles the project allows. Where it names Codex as the judge, one fresh Codex session does the review. Don't run a second one to stand in for a barred Claude reviewer.
+   - Use only the roles the project allows. Where it names Codex as the judge, one fresh Judge session does the review. Don't run a second one to stand in for a barred Opus or Claude reviewer.
    - If the rules forbid a hand-off the user just asked for, show them the exact rule and ask.
    - Look for unfinished work: an open worktree, a run folder without a result, the project's status record. Check whether a run is still going before touching it. Resume only what the project's rules and current assignment allow. If the new task depends on it, hold the new task until that work has passed its gates.
 2. **Level:** how much care this task needs (below).
@@ -48,8 +57,8 @@ For the rest, the user picks a mode with a line such as "use max quality" or "Cl
 | Plans | Codex, as part of the build | Claude | Codex, as part of the build | Big: "Decide together". Otherwise Codex, with Claude's challenge |
 | Builds | Codex, including medium tasks | Claude | Codex | Codex |
 | Research, diagnosis | Codex | Claude | Codex | Both when it matters |
-| Tests for new logic | A fresh Codex session | A fresh Claude subagent | The builder; Claude adds the missing edge cases | The model that didn't build it |
-| Independent review | Fresh Codex | Fresh Claude | None beyond Claude's own check | Fresh Claude and fresh Codex |
+| Tests for new logic | A fresh Codex session | A fresh Opus subagent | The builder; Claude adds the missing edge cases | The model that didn't build it |
+| Independent review | Fresh Codex | Fresh Opus | None beyond Claude's own check | Fresh Opus and fresh Codex |
 | Creative options | | | | Both make them, both judge blind |
 | Fix rounds | Up to 3 | Up to 3 | 1, then step 7's limit rule | Up to 3 |
 | Codex's effort | Script defaults; `medium` for simple lookups | Script defaults; `medium` for simple lookups | `medium` | `xhigh`; `max` for the hardest decision |
@@ -95,11 +104,15 @@ Complete "Set up the job" first. In a cloud session, treat Codex as unavailable.
 bash "${CLAUDE_SKILL_DIR}/cx.sh" check
 ```
 
-It ends with `ready` when Git, Codex and the sign-in all work. If it names something missing on the user's own computer, say what it is in plain words and point them to the setup guide at https://github.com/fshadrin/codex-handoff, or offer to help set it up. Until that is fixed, or in the cloud, use this fallback:
+It ends with `ready` when Git and Codex start and Codex is signed in with ChatGPT. It doesn't test the model: the first real run does. Otherwise it says what is wrong:
+
+- **Sign-in or settings problem:** follow step 5 and stop. The fallback below doesn't apply.
+- **Git or Codex is missing or doesn't start:** tell the user in plain words, point them to the setup guide at https://github.com/fshadrin/codex-handoff and offer to help fix it. Use the fallback only if they'd rather go on without Codex.
+- **Cloud session:** use the fallback.
 
 1. **Say so first,** in one line: Codex can't take part here, and the work can move to a Claude Code session on the user's own computer.
 2. **Never stand in for Codex.** Don't write its plan, review or verdict, and don't report one that didn't happen.
-3. **Ordinary work:** Claude may build it where the project's rules and the selected lead mode allow. Keep all required independent tests and reviews, using a fresh Claude subagent where permitted. If a required step specifically needs Codex, stop before that step. The report says Codex didn't see the work.
+3. **Ordinary work:** Claude may build it where the project's rules and the selected lead mode allow. Keep all required independent tests and reviews, using fresh Opus where permitted. If a required step specifically needs Codex, stop before that step. The report says Codex didn't see the work.
 4. **Big, risky or creative work, and anything the project reserves for Codex:** prepare what doesn't need Codex (facts, the brief, Claude's own proposal or options), save it where a session on their computer can get it, and stop there. The user may explicitly override Max quality for that exact task; permission to work without Codex alone is not that override. Project rules, required decisions, independent reviews and safety gates still apply. If any can't be met, stop.
 
 Never install Codex without the user's OK, sign in for them, or copy a Codex login from another machine. A limit or a failed run on a working setup is different: follow step 5.
@@ -150,26 +163,33 @@ Both the Claude plan and the ChatGPT plan have usage limits, and either can run 
 
 ## 2. Prepare
 
-1. **Batch.** One task is one Codex job holding every related requirement. Never one small step per run. Make the worktree before the first run and point read-only runs at it too. A `read` run may use the same project's main checkout when the project's rules need that (a judge, for example); the script refuses if it holds env files.
-2. **Uncommitted work.** Run `git status --short` in the project. The worktree starts from the last commit, so if the task depends on uncommitted changes, stop and ask the user to commit them first, or to let Claude do it.
-3. **Secrets, before anything is created or run.** Never copy a real `.env` or live keys into a worktree: Codex, install scripts and logs could read them. The worktree would also include any that are committed, so the script in the next step checks the exact commit first and stops if it finds one. Then tell the user. Use the example file or made-up test values. If the task can't be tested without a real key, ask the user.
-4. **Worktree and run folder.** They live in `codex-handoff` in the user's home folder, never inside OneDrive, iCloud or Dropbox. Keep Codex's output out of the repo. If there is no project repo yet (a logo, a one-off design, a folder without Git), ask the user where it should live and offer to set up Git there with a first commit, before any `build` run. A document with no repo can be reviewed by a `read` run pointed at its run folder. Run this in Bash (Git Bash on Windows); if any line fails, stop and fix the cause, because later commands would otherwise hit the main checkout:
+1. **Batch.** One task is one Codex job holding every related requirement. Never one small step per run. Make the worktree before the first run and point read-only runs at it too. The exception is a project without a Git commit yet (step 4). A `read` run may use the same project's main checkout when the project's rules need that (a judge, for example); the script refuses if it holds env files.
+2. **Uncommitted work.** If the project has no Git commit yet, go to step 4 first. Otherwise run `git status --short` in it. The worktree starts from the last commit, so if the task depends on uncommitted changes, stop and ask the user to commit them first, or to let Claude do it.
+3. **Secrets, before anything is created or run.** Never copy a real `.env` or live keys into a worktree or a run folder: Codex, install scripts and logs could read them. The worktree would also include any that are committed, so the script in the next step checks the exact commit first and stops if it finds one. Then tell the user. Use the example file or made-up test values. If the task can't be tested without a real key, ask the user.
+4. **Worktree and run folder.** They live in `codex-handoff` in the user's home folder, never inside OneDrive, iCloud or Dropbox. Keep Codex's output out of the repo. If there is no project repo yet (a logo, a one-off design), ask the user where it should live before any `build` run.
+
+   **A folder with no Git commit yet** (check with `git -C "$P" rev-parse --verify HEAD`):
+   - **For a `read` run** (a second opinion, a plan, a document to review), the project doesn't need a repo. Make only the run folder, `~/codex-handoff/runs/<project>-<task>`, put the brief and copies of the files it needs in it, and pass the run folder as the work folder too. If that is the whole task, skip the worktree.
+   - **Before the first `build`,** tell the user in plain words that Git keeps a history so changes can be undone, and ask for their OK to set it up. Run `git init` if the folder isn't a repo. If `git config user.name` or `user.email` is empty, ask what name and email to record, mention that they become visible if the project is ever published, and set them for this project only. Look for secrets before adding files. Then commit the existing files, or use `git commit --allow-empty -m "Start"` in an empty folder. Then go on to the worktree below, like any other project.
+
+   **Make the worktree.** Run this in Bash (Git Bash on Windows); if any line fails, stop and fix the cause, because later commands would otherwise hit the main checkout:
 
    ```bash
    set -e
    P="/full/path/to/the/project"; SLUG="short-task-name"
    NAME="$(basename "$P" | tr ' ' '-')-$SLUG"; H="$HOME/codex-handoff"; W="$H/worktrees/$NAME"; R="$H/runs/$NAME"
    mkdir -p "$H/runs" "$H/worktrees"
-   mkdir "$R"   # fails if this task name was used before: pick a new SLUG
+   [ ! -e "$R/base.txt" ]   # fails if this task name already had a worktree: pick a new SLUG
+   mkdir -p "$R"
    BASE=$(git -C "$P" rev-parse HEAD); echo "$BASE" > "$R/base.txt"
-   FILES=$(git -c core.quotePath=false -C "$P" ls-tree -r --full-tree --name-only "$BASE")
+   FILES=$(set -o pipefail; git -C "$P" ls-tree -r -z --full-tree --name-only "$BASE" | tr '\n\0' '?\n')
    if grep -iE '(^|/)(\.env|\.dev\.vars)(\.[^/]*)?$|\.(pem|p12|pfx|key)$|credentials[^/]*\.json$|(^|/)\.?credentials(\.(ya?ml|ini|toml))?$|service-account' <<< "$FILES" | grep -viE '\.(example|sample|template)$'; then
      echo "STOP: check these committed files for real secrets"; false
    fi
    git -C "$P" worktree add "$W" -b "cx/$SLUG" "$BASE"
    cd "$W"
    ```
-5. **Install** (skip it when there are only `read` runs), from inside the worktree (`cd "$W"` first in every new call), with the project's own package manager and lockfile (`npm ci`, for example).
+5. **Install** (skip it when there are only `read` runs, or the project has nothing to install yet), from inside the worktree (`cd "$W"` first in every new call), with the project's own package manager and lockfile (`npm ci`, for example).
 6. **Checks.** Read `package.json` and the project's plan to list the exact checks that apply, including required evidence or phase gates.
 
 ## 3. The brief
@@ -206,12 +226,14 @@ A `turn.completed` event plus exit code 0 means the process finished, not that t
 
 Read that run's `<name>-exit.txt`, `<name>-stderr.txt` and the last events in `<name>.jsonl`, then:
 
-- **Not signed in:** ask the user to run `codex login` in a terminal and finish the sign-in in their browser. Stop.
-- **Model refused or not found:** tell the user which model their ChatGPT plan didn't accept. Use another one (`CX_MODEL`) only with their OK.
+- **Not signed in:** start `codex login` for the user with the program the script named, or ask them to run it, and let them finish the sign-in in their browser. Stop until it's done. Only do this when the script says Codex is not signed in, because `codex login` drops the sign-in that is there.
+- **Sign-in unclear, or a settings problem:** stop, tell the user what the script said and find the cause. Don't change their Codex settings without their OK.
+- **Signed in with an API key:** those runs are billed per use, not covered by the ChatGPT plan, so the script refuses. Tell the user and let them choose to sign in with ChatGPT. Never remove a login yourself.
+- **Model or effort refused:** tell the user the exact reason Codex gave (the plan, an outdated Codex, a wrong name). Change the model (`CX_MODEL`) or lower the effort only with their OK.
 - **Limit reached:** stop, report the reset time and follow step 1. Offer another worker only for ordinary work, and only where the project allows it.
-- **Timed out (exit 124) or hung:** find the hanging command before retrying. Never rerun blindly. Then clear stuck processes (below).
+- **Timed out (exit 124 or 137) or hung:** find the hanging command before retrying. Never rerun blindly. Then clear stuck processes (below).
 - **Sandbox refused something:** `codex exec` rejects every approval request at once, since no one is there to answer. Tell the user what was refused. Don't widen permissions on your own.
-- **No `turn.completed` event:** treat the run as incomplete, whatever the summary says.
+- **No `turn.completed` event, or an empty answer file:** treat the run as incomplete, whatever the summary says.
 
 ### Stuck processes
 
@@ -235,10 +257,10 @@ Codex's report is a claim, not evidence. Read full diffs and real output; for pa
 3. **Use it.** Run the changed thing the way a person would and walk through each acceptance check, plus the edge cases most likely to break: empty, very long, wrong, repeated, slow, offline. For UI, look at the rendered result at desktop and phone sizes. Say plainly which checks couldn't be run.
 4. **Test the tests.** For a bug fix, the new test must fail on the old code. For new logic, add independent tests (play 2).
 5. **Read the diff yourself** against the acceptance checks and the project's rules, before any reviewer's findings can steer you.
-6. **Fresh review,** by the reviewers the budget and lead modes name, limited to the roles the project allows. Claude means a subagent on the strongest Claude model the user's plan offers (`model: opus` where available) that hasn't seen this conversation. Codex means a new `read` run named `review`, never the builder's session. Give each one the goal, the acceptance checks, the project's rules, the worktree and the base commit, plus any evidence or Lead findings the project requires, but otherwise not Codex's report or Claude's opinion. It reads the diff and the code around it, changes nothing, and returns numbered findings with file, line and a concrete way each one fails, then `VERDICT: GO` or `VERDICT: STOP`. Two reviewers don't see each other's findings. For risky work, ask them to try to break the change.
+6. **Fresh review,** by the reviewers the budget and lead modes name, limited to the roles the project allows. Opus means a subagent (`model: opus`) that hasn't seen this conversation. Fresh Codex means a new `read` run named `review`, never the builder's session. Give each one the goal, the acceptance checks, the project's rules, the worktree and the base commit, plus any evidence or Lead findings the project requires, but otherwise not Codex's report or Claude's opinion. It reads the diff, every new file (`git status --short` lists them, the diff doesn't show them) and the code around them, changes nothing, and returns numbered findings with file, line and a concrete way each one fails, then `VERDICT: GO` or `VERDICT: STOP`. Two reviewers don't see each other's findings. For risky work, ask them to try to break the change.
 7. **Weigh the findings.** Confirm each one in the code or by running it, then fix it or write down why it's wrong. A `STOP` blocks until it's fixed or the user decides.
 8. **Ask whether it's good,** not only whether it passes: does it do what the user wanted, and is there a clearly better or simpler version? If yes, that goes in the fix round.
-9. **Show the user Codex's full answer** (`<name>.md`), not only a summary. Runs started here don't appear in the Codex app, so this is the only place they can read it.
+9. **Show the user Codex's full answer** (`<name>.md`), in the conversation the task came from, not only a summary. In a Claude project thread, post it in that thread. Runs started here don't appear in the Codex app.
 
 ## 7. Fix rounds
 

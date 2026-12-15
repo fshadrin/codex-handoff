@@ -1,88 +1,97 @@
-# Codex hand-off
+<p align="center"><img src="assets/hero.jpg" alt="codex-handoff" width="100%"></p>
 
-An add-on (a "skill") for Claude. It lets Claude team up with Codex, the coding AI from the makers of ChatGPT. You talk to Claude. Claude passes big jobs to Codex, checks the work, and asks Codex for a second opinion when a decision matters.
+<h3 align="center">Claude briefs. Codex builds. Claude checks the work.</h3>
 
-You don't need to know how to code. You install the Claude app, paste one message, and Claude does the rest of the setup with you.
+<p align="center">English · <a href="i18n/README.ko.md">한국어</a> · <a href="i18n/README.ru.md">Русский</a></p>
 
-This is a personal project. It isn't made or endorsed by Anthropic or OpenAI.
+codex-handoff is a Claude Code skill that puts Claude and OpenAI's Codex on the same job. You talk to Claude. It hands the big work to Codex, tests what comes back, and asks for a second opinion before you commit to something you can't easily undo.
 
-## What you need
+## Install
 
-- A Mac or a Windows 11 computer.
-- A paid [Claude plan](https://claude.com/pricing) (Pro or higher).
-- A paid [ChatGPT plan](https://chatgpt.com/pricing) (Plus or higher). Codex is included in it.
+In Claude Code, on your own computer:
 
-These are two separate subscriptions, and you need both.
-
-## Step 1. Install the Claude app
-
-1. Download it from [claude.com/download](https://claude.com/download), install it and sign in.
-2. Click **Code** at the top of the left side of the app. This add-on only works there, not in the normal chat.
-
-## Step 2. Let Claude set everything up
-
-1. Make a new, empty folder for your first project, and call it `my-first-project`. Put it in your own user folder, not on the Desktop or in OneDrive or iCloud.
-2. In the **Code** part of the Claude app, look just under the message box. Choose **Local**, then **Open folder**, and pick that folder.
-3. Copy the message below (the copy button is in its top right corner), paste it to Claude and send it.
-
-```text
-Please set up the codex-handoff skill on this computer. I'm new to this, so explain each step in plain words, and ask me before you install anything.
-
-1. Check whether Git is installed. If not, install it from the official source (Git for Windows, or Apple's command line tools on a Mac).
-2. Download https://github.com/fshadrin/codex-handoff into a temporary folder with: git clone -c core.autocrlf=false
-3. Copy its folder skills/codex-handoff to .claude/skills/codex-handoff in my home folder, so that SKILL.md and cx.sh are directly inside. If something is already there, ask me first.
-4. Check whether the Codex CLI is installed. If not, install it with OpenAI's official installer.
-   Windows PowerShell: irm https://chatgpt.com/codex/install.ps1 | iex
-   Mac: curl -fsSL https://chatgpt.com/codex/install.sh | sh
-5. Start "codex login" so a sign-in page opens in my browser. I will sign in there myself with my ChatGPT account.
-6. Tell me when all of this is done, and remind me to close the Claude app completely and open it again.
+```
+/plugin marketplace add fshadrin/codex-handoff
+/plugin install codex-handoff@codex-handoff
 ```
 
-Claude asks before it does things on your computer. Read what it says, and approve the steps that match the list above. When the ChatGPT page opens in your browser, sign in there. **Never type a password into the chat with Claude.**
+You also need Git and the [Codex CLI](https://learn.chatgpt.com/docs/codex/cli), signed in with ChatGPT Plus or higher. It's tested on Windows, and not yet on a real Mac.
 
-## Step 3. Check that it works
+**Missing something, or not sure?** Paste this to Claude instead. It sets everything up and asks before it installs anything:
 
-1. Close the Claude app completely. Windows: right-click its icon near the clock and choose **Quit**. Mac: press **Cmd+Q**.
-2. Open it again, go to **Code**, and choose **Local** and the same folder.
-3. Send this:
-
-```text
-Run the codex-handoff check and tell me if everything is ready.
+```
+Read https://raw.githubusercontent.com/fshadrin/codex-handoff/main/SETUP.md and set up codex-handoff for me.
 ```
 
-You want to hear that it's **ready**. If something is missing, Claude says what it is. Ask it to help you fix that.
+## Why two models
 
-## Step 4. Try it
+A model that checks its own work tends to miss its own mistakes. This repo is an example. Claude prepared it for release and its 22 tests all passed. Then Codex read it and said **STOP**, with six blocking problems. Three of them:
 
-```text
-Use codex-handoff to get a second opinion from Codex: what is a simple, useful first project I could build in this folder, and why? Show me Codex's full answer.
-```
-
-It can take several minutes. When you like an idea, say "use codex-handoff to build it".
-
-## Good to know
-
-- **It uses both of your plans.** Each plan has a usage limit that refills over time. Big or creative jobs use a lot, because both AIs work on them. For everyday jobs you can say "use best value".
-- **It only works on your own computer,** in the Code part of the app with **Local** chosen. It doesn't work on the Claude website, on your phone or with **Cloud** chosen.
-- **What Codex sees.** Claude sends Codex the task, and Codex reads your project's files. They go to OpenAI under your own ChatGPT account.
-- **It keeps its working files** in a folder called `codex-handoff` in your user folder.
-- **To update it,** ask Claude: "update my codex-handoff skill from https://github.com/fshadrin/codex-handoff".
-- **To remove it,** ask Claude: "delete the codex-handoff skill from my skills folder".
-
-## If something goes wrong
-
-| What you see | What to do |
+| Claude's version | What Codex found |
 |---|---|
-| The Code part of the app won't open | It needs a paid Claude plan. Check that you're signed in to the account that has it. |
-| Claude can't find the skill | Close the app completely and open it again. If that doesn't help, send the message from step 2 again. |
-| Codex is not installed, or not signed in | Tell Claude: "Help me install Codex and sign in with codex login". Then do step 3 again. |
-| A limit was reached | One of your plans is used up for now. Claude tells you when it refills. |
-| Anything else | Copy the error message, paste it to Claude and ask "What does this mean, and how do I fix it?" |
+| Said "ready" when Git was present | On a new Mac, Git can be present and still not work |
+| Said "ready" when Codex was signed in | A sign-in with an API key is billed per use |
+| Ignored upper and lower case in folder names | On some systems those are two different folders |
 
-## If you already use Claude Code in a terminal
+## How it works
 
-Install it as a plugin, then sign in with `codex login`:
+1. **Brief.** Claude writes down the goal, the limits and the checks that prove it's done.
+2. **Build.** Codex works in its own Git worktree, so your files stay as they are.
+3. **Check.** Claude reads the changes, runs the tests and tries the result.
+4. **Review.** In most modes, a fresh session that didn't build it reviews it too.
+5. **Fix.** Problems go back to the builder, and the fix gets checked again.
 
-```text
-/plugin install codex-handoff --marketplace fshadrin/codex-handoff
+You see the result and Codex's full answer. Small edits skip all this: Claude just makes them.
+
+For a big decision, each model writes its own proposal before it sees the other's, and nothing gets built until both agree or you decide. For creative work, both make options and judge them without knowing who made which.
+
+## Use it
+
+Claude picks the skill up by itself when a job is big enough, in any project. Codex then reads that project's files, which go to OpenAI. To be sure it's used, name it:
+
 ```
+Use codex-handoff to add CSV export to the reports page.
+```
+```
+Use codex-handoff to decide with Codex how we should store user data.
+```
+```
+Use codex-handoff to make three directions for the home page.
+```
+```
+Have Codex argue against this plan. What breaks first?
+```
+
+### Choose what to spend
+
+| Say | What changes |
+|---|---|
+| `use Codex-first` | Codex plans and builds. The default, and the easiest on your Claude plan |
+| `use Claude-first` | Claude plans and builds, which spares your ChatGPT plan |
+| `use best value` | Less effort, one round of fixes, no extra reviewer on ordinary work |
+| `use max quality` | The most thinking, and reviews from both models |
+
+Big, risky and creative work always gets max quality, unless you turn it off for that task.
+
+### Choose who leads
+
+| Say | What changes |
+|---|---|
+| `use supervisor mode` | Claude plans and builds. Codex reviews and can veto |
+| `use lead mode` | Codex plans a longer project and builds it in batches. Claude checks each one |
+
+## What stays with you
+
+- Spending, deploying, deleting and changing the goal always need your OK.
+- The script looks for `.env` files and keys before a run, and stops if it finds any.
+- Codex runs only through your ChatGPT sign-in. The script refuses API keys, which are billed per use.
+
+Runs count toward both plans' limits. Briefs, answers and worktrees are kept in `codex-handoff` in your home folder.
+
+## Update
+
+```
+/plugin marketplace update codex-handoff
+```
+
+<sub>[MIT](LICENSE). A personal project, not made or endorsed by Anthropic or OpenAI.</sub>

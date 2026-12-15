@@ -1,6 +1,6 @@
 {
   "name": "codex-handoff",
-  "description": "The codex-handoff plugin",
+  "description": "Claude and Codex as one team",
   "owner": { "name": "fshadrin" },
   "plugins": [
     { "name": "codex-handoff", "source": "./", "description": "Claude and OpenAI's Codex work as a team on your computer." }

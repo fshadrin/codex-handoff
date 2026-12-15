@@ -6,24 +6,43 @@
 # Reads <run-folder>/<name>-brief.md. Writes <name>-run.txt (mode and work folder), <name>.md (the answer), <name>.jsonl, <name>-stderr.txt, <name>-exit.txt.
 set -u
 die() { echo "cx: $*" >&2; exit 2; }
-here() { pwd -W 2>/dev/null || pwd -P; }  # -W gives C:/... in Git Bash; other systems don't have it
-lower() { tr 'A-Z' 'a-z'; }
+if (pwd -W) >/dev/null 2>&1; then  # Git Bash on Windows: C:/... paths, where upper and lower case are the same
+  here() { pwd -W; }; norm() { tr 'A-Z' 'a-z'; }
+else here() { pwd -P; }; norm() { cat; }; fi
 # Apps started from the desktop often miss these folders, where the Codex installers put it.
 PATH="$PATH:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$HOME/AppData/Local/Programs/OpenAI/Codex/bin:$HOME/AppData/Roaming/npm"
-command -v git >/dev/null || die "Git is not installed"
-codex=$(command -v codex.cmd || command -v codex) || die "Codex is not installed"
+# A new Mac has a git command that only offers to install the real one, so run it.
+git --version >/dev/null 2>&1 || die "Git is not installed, or its installation is not finished"
+codex=$(command -v codex.exe || command -v codex.cmd || command -v codex) || die "Codex is not installed"
 mkdir -p "$HOME/codex-handoff/runs" "$HOME/codex-handoff/worktrees" || die "cannot create $HOME/codex-handoff"
 home=$(cd "$HOME/codex-handoff" && here) || die "cannot open $HOME/codex-handoff"
-if timeout --version 2>/dev/null | grep -q GNU; then limited() { timeout "$@"; }
+if timeout --version 2>/dev/null | grep -q GNU; then limited() { timeout --kill-after=5 "$@"; }
 elif command -v perl >/dev/null; then  # macOS has no timeout command
   limited() { perl -e 'my $t = shift; my $p = fork; if (!$p) { setpgrp(0, 0); exec @ARGV or exit 127 }
     $SIG{ALRM} = sub { kill "TERM", -$p; sleep 5; kill "KILL", -$p; exit 124 };
     alarm $t; waitpid $p, 0; exit($? & 127 ? 128 + ($? & 127) : $? >> 8)' "$@"; }
 else die "no way to set a time limit: install GNU timeout or perl"; fi
+# Runs must use the ChatGPT plan. An API key is billed per use, and these variables would override the sign-in or the address.
+unset CODEX_API_KEY OPENAI_API_KEY OPENAI_BASE_URL
+signed_in() {
+  config="${CODEX_HOME:-$HOME/.codex}/config.toml"
+  if [ -f "$config" ] && grep -qE '(openai|chatgpt)_base_url' "$config"; then
+    die "settings problem: $config sends Codex to another address (a base_url line), so runs may not use the ChatGPT plan"
+  fi
+  # Never print the status itself: it can show part of a key.
+  status=$(limited 60 "$codex" login status 2>&1 </dev/null); rc=$?
+  case "$status" in
+    *[Nn]"ot logged in"*) die "sign-in problem: Codex is not signed in" ;;
+    *"using ChatGPT"*) [ "$rc" -eq 0 ] && return ;;
+    *"API key"*|*"access token"*) die "sign-in problem: Codex is signed in another way than with ChatGPT, so runs could be billed per use" ;;
+  esac
+  die "sign-in problem: could not tell whether Codex is signed in (exit $rc). Don't sign in again before finding out why"
+}
+env_files() { grep -iE '(^|/)(\.env|\.dev\.vars)(\.[^/]*)?$' | grep -qivE '\.(example|sample|template)$'; }
 if [ "${1:-}" = check ]; then
   limited 60 "$codex" --version || die "Codex is installed but does not start"
-  limited 60 "$codex" login status || die "Codex is not signed in: run 'codex login'"
-  echo "cx: ready, files go in $home"; exit 0
+  signed_in
+  echo "cx: ready. Codex is $codex, signed in with ChatGPT. Files go in $home"; exit 0
 fi
 [ $# -ge 4 ] || die "usage: cx.sh check, or cx.sh build|read|fix <run-folder> <name> <work-folder> [session-id]"
 mode=$1 run=$2 name=$3 work=$4 session=${5:-}
@@ -31,7 +50,7 @@ case "$name" in ''|[.-]*|*[!A-Za-z0-9._-]*) die "run name may only use letters, 
 run=$(cd "$run" 2>/dev/null && here) || die "no such run folder: $2"
 brief="$run/$name-brief.md"
 [ -s "$brief" ] || die "missing or empty brief: $brief"
-case "$(lower <<< "$run")" in "$(lower <<< "$home")"/runs/*) ;; *) die "run folder must be under $home/runs: $run" ;; esac
+case "$(norm <<< "$run")" in "$(norm <<< "$home")"/runs/*) ;; *) die "run folder must be under $home/runs: $run" ;; esac
 for f in .jsonl .md -stderr.txt -exit.txt -run.txt; do [ ! -e "$run/$name$f" ] || die "'$name' was already used in this run folder: pick a new name"; done
 cd "$work" || die "no such folder: $work"
 work=$(here)
@@ -42,20 +61,23 @@ if gitdir=$(git rev-parse --path-format=absolute --git-dir 2>/dev/null); then
   [ "$gitdir" != "$common" ] && linked=yes
   if [ "$linked" = no ]; then
     root=$(git rev-parse --show-toplevel) || die "cannot identify repository root"
-    files=$(git -c core.quotePath=false -C "$root" ls-files -co -x node_modules) || die "could not list files in $work"
-    if grep -iE '(^|/)(\.env|\.dev\.vars)(\.[^/]*)?$' <<< "$files" | grep -qivE '\.(example|sample|template)$'; then
+    # -z, because Git puts quotes around unusual names otherwise
+    files=$(set -o pipefail; git -C "$root" ls-files -z -co -x node_modules | tr '\n\0' '?\n') || die "could not list files in $work"
+    if env_files <<< "$files"; then
       die "main checkout holds env files that may be real: use a worktree instead of $work"
     fi
   fi
 else
   [ "$mode" = read ] && [ "$work" = "$run" ] || die "cannot identify repository in $work"
+  files=$(find "$work" -type f) || die "could not list files in $work"
+  if env_files <<< "$files"; then die "the run folder holds env files that may be real: remove them"; fi
 fi
 if [ "$mode" != read ]; then
   [ "$linked" = yes ] || die "not a linked worktree: refusing to write in $work"
-  case "$(lower <<< "$work")" in "$(lower <<< "$home")"/worktrees/*) ;; *) die "not under $home/worktrees: refusing to write in $work" ;; esac
+  case "$(norm <<< "$work")" in "$(norm <<< "$home")"/worktrees/*) ;; *) die "not under $home/worktrees: refusing to write in $work" ;; esac
   case "$(git branch --show-current)" in cx/*) ;; *) die "not on a cx/ branch: refusing to write in $work" ;; esac
   [ "$(basename "$work")" = "$(basename "$run")" ] || die "run folder and worktree are for different tasks: $run, $work"
-  [ "$(git rev-parse --show-toplevel | lower)" = "$(lower <<< "$work")" ] || die "not a worktree root: $work"
+  [ "$(git rev-parse --show-toplevel | norm)" = "$(norm <<< "$work")" ] || die "not a worktree root: $work"
 fi
 case "$mode" in
   build) limit=5400 effort=${CX_EFFORT:-high} ;;
@@ -70,16 +92,19 @@ case "$mode" in
   *) die "unknown mode: $mode" ;;
 esac
 case "$effort" in medium|high|xhigh|max) ;; *) die "unknown effort: $effort" ;; esac
-set -- exec -m "${CX_MODEL:-gpt-6.3-astra}" -c "model_reasoning_effort=$effort"
+# The provider is set here so that one in the user's own settings can't take over.
+set -- exec -m "${CX_MODEL:-gpt-6.3-astra}" -c "model_reasoning_effort=$effort" -c model_provider=openai
 case "$mode" in
   build) set -- "$@" -s workspace-write ;;
   read)  set -- "$@" --skip-git-repo-check -s read-only ;;
   fix)   set -- "$@" -s workspace-write resume "$session" ;;
 esac
+signed_in
 echo "$mode $work" > "$run/$name-run.txt"
 rc=0
 limited "$limit" "$codex" "$@" --json -o "$run/$name.md" - < "$brief" > "$run/$name.jsonl" 2> "$run/$name-stderr.txt" || rc=$?
 echo "$rc" > "$run/$name-exit.txt"
 done=no; grep -q '"type":"turn.completed"' "$run/$name.jsonl" && done=yes
+[ -s "$run/$name.md" ] || done=no  # no answer, nothing to show
 echo "exit=$rc finished=$done effort=$effort session=$(grep -o '"thread_id":"[^"]*"' "$run/$name.jsonl" | head -1 | cut -d'"' -f4)"
 [ "$rc" -eq 0 ] && [ "$done" = yes ]
