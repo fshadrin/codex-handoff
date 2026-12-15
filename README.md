@@ -8,16 +8,16 @@ codex-handoff is a Claude Code skill that puts Claude and OpenAI's Codex on the 
 
 ## Install
 
-In Claude Code, on your own computer:
+In Claude Code in a terminal, on your own computer:
 
 ```
 /plugin marketplace add fshadrin/codex-handoff
 /plugin install codex-handoff@codex-handoff
 ```
 
-You also need Git and the [Codex CLI](https://learn.chatgpt.com/docs/codex/cli), signed in with ChatGPT Plus or higher. It's tested on Windows, and not yet on a real Mac.
+You also need a paid Claude plan, Git and the [Codex CLI](https://learn.chatgpt.com/docs/codex/cli), signed in with ChatGPT Plus or higher. It's tested on Windows, and not yet on a real Mac.
 
-**Missing something, or not sure?** Paste this to Claude instead. It sets everything up and asks before it installs anything:
+**Using the desktop app, or missing something?** Open the Code tab, choose Local, and paste this instead. Claude sets everything up and asks before it installs anything:
 
 ```
 Read https://raw.githubusercontent.com/fshadrin/codex-handoff/main/SETUP.md and set up codex-handoff for me.
@@ -41,9 +41,9 @@ A model that checks its own work tends to miss its own mistakes. This repo is an
 4. **Review.** In most modes, a fresh session that didn't build it reviews it too.
 5. **Fix.** Problems go back to the builder, and the fix gets checked again.
 
-You see the result and Codex's full answer. Small edits skip all this: Claude just makes them.
+You see the result and Codex's full answer. Small, safe edits skip all this: Claude just makes them.
 
-For a big decision, each model writes its own proposal before it sees the other's, and nothing gets built until both agree or you decide. For creative work, both make options and judge them without knowing who made which.
+For a big decision, each model writes its own proposal before it sees the other's, and nothing gets built until both agree or you decide. When creative work needs a direction, both make options and judge them without knowing who made which.
 
 ## Use it
 
@@ -82,9 +82,9 @@ Big, risky and creative work always gets max quality, unless you turn it off for
 
 ## What stays with you
 
-- Spending, deploying, deleting and changing the goal always need your OK.
-- The script looks for `.env` files and keys before a run, and stops if it finds any.
-- Codex runs only through your ChatGPT sign-in. The script refuses API keys, which are billed per use.
+- Deploying, deleting, buying anything for your project and changing the goal always need your OK.
+- Codex doesn't get your uncommitted `.env` files. The work also stops if it finds some common key file names among your committed files. It doesn't look inside files.
+- Codex runs only through your ChatGPT sign-in. The script refuses API keys, which are billed per use. If you bought extra credits or turned on automatic top-up in ChatGPT, those can be spent without asking once your plan's allowance runs out.
 
 Runs count toward both plans' limits. Briefs, answers and worktrees are kept in `codex-handoff` in your home folder.
 
@@ -93,5 +93,7 @@ Runs count toward both plans' limits. Briefs, answers and worktrees are kept in 
 ```
 /plugin marketplace update codex-handoff
 ```
+
+In the desktop app, paste the setup line again.
 
 <sub>[MIT](LICENSE). A personal project, not made or endorsed by Anthropic or OpenAI.</sub>

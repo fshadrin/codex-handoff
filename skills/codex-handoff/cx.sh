@@ -25,14 +25,15 @@ else die "no way to set a time limit: install GNU timeout or perl"; fi
 # Runs must use the ChatGPT plan. An API key is billed per use, and these variables would override the sign-in or the address.
 unset CODEX_API_KEY OPENAI_API_KEY OPENAI_BASE_URL
 signed_in() {
-  config="${CODEX_HOME:-$HOME/.codex}/config.toml"
-  if [ -f "$config" ] && grep -qE '(openai|chatgpt)_base_url' "$config"; then
-    die "settings problem: $config sends Codex to another address (a base_url line), so runs may not use the ChatGPT plan"
-  fi
+  for config in "${CODEX_HOME:-$HOME/.codex}/config.toml" /etc/codex/config.toml "${PROGRAMDATA:-/none}/OpenAI/Codex/config.toml"; do
+    if [ -f "$config" ] && grep -qE '^[^#]*(openai|chatgpt)_base_url' "$config"; then
+      die "settings problem: $config sends Codex to another address (a base_url line), so runs may not use the ChatGPT plan"
+    fi
+  done
   # Never print the status itself: it can show part of a key.
   status=$(limited 60 "$codex" login status 2>&1 </dev/null); rc=$?
   case "$status" in
-    *[Nn]"ot logged in"*) die "sign-in problem: Codex is not signed in" ;;
+    *[Nn]"ot logged in"*) die "sign-in problem: Codex is not signed in ($codex)" ;;
     *"using ChatGPT"*) [ "$rc" -eq 0 ] && return ;;
     *"API key"*|*"access token"*) die "sign-in problem: Codex is signed in another way than with ChatGPT, so runs could be billed per use" ;;
   esac
@@ -69,7 +70,7 @@ if gitdir=$(git rev-parse --path-format=absolute --git-dir 2>/dev/null); then
   fi
 else
   [ "$mode" = read ] && [ "$work" = "$run" ] || die "cannot identify repository in $work"
-  files=$(find "$work" -type f) || die "could not list files in $work"
+  files=$(find "$work" ! -type d) || die "could not list files in $work"
   if env_files <<< "$files"; then die "the run folder holds env files that may be real: remove them"; fi
 fi
 if [ "$mode" != read ]; then
