@@ -40,6 +40,8 @@ A model that checks its own work tends to miss its own mistakes. This repo is an
 
 ## How it works
 
+<p align="center"><img src="assets/relay-en.jpg" alt="Claude writes the brief, Codex builds, Claude checks, a fresh Codex reviews, and Claude hands you the result" width="100%"></p>
+
 1. **Brief.** Claude writes down the goal, the limits and the checks that prove it's done.
 2. **Build.** Codex works in its own Git worktree, so your files stay as they are.
 3. **Check.** Claude reads the changes, runs the tests and tries the result.

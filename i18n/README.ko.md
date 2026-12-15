@@ -40,6 +40,8 @@ AI도 자기가 한 일을 스스로 검사하면 실수를 놓치기 쉽습니�
 
 ## 작동 방식
 
+<p align="center"><img src="../assets/relay-ko.jpg" alt="Claude가 요청을 정리하고, Codex가 만들고, Claude가 확인하고, 새 Codex가 검토한 뒤 Claude가 결과를 전달합니다" width="100%"></p>
+
 1. **요청 정리.** Claude가 목표와 제한 사항, 완료 여부를 확인할 기준을 적습니다.
 2. **제작.** Codex가 별도의 작업 공간(Git worktree)에서 작업하므로 원래 파일은 그대로 유지됩니다.
 3. **확인.** Claude가 변경 내용을 읽고, 테스트를 돌리고, 결과물을 직접 사용해 봅니다.
