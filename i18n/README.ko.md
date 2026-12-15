@@ -14,7 +14,7 @@ codex-handoff는 Claude와 OpenAI의 코딩 AI인 Codex가 한 팀으로 일하�
 https://raw.githubusercontent.com/fshadrin/codex-handoff/main/SETUP.md 를 읽고 codex-handoff를 설치해 줘. 설명은 한국어로 쉽게 해 줘.
 ```
 
-유료 Claude 요금제와 ChatGPT Plus 이상의 요금제가 필요합니다. Windows에서 테스트했으며, 실제 Mac에서는 아직 테스트하지 못했습니다.
+유료 Claude 요금제와 ChatGPT Plus 이상의 요금제가 필요합니다. 변경할 때마다 Windows, Mac, Linux에서 설치 과정과 스크립트를 [자동으로 테스트합니다](https://github.com/fshadrin/codex-handoff/actions/workflows/test.yml).
 
 <details>
 <summary><b>터미널을 사용하시나요?</b></summary>

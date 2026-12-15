@@ -14,7 +14,7 @@ codex-handoff — это скилл для Claude Code, с которым Claude
 Прочитай https://raw.githubusercontent.com/fshadrin/codex-handoff/main/SETUP.md и настрой мне codex-handoff.
 ```
 
-Claude всё настроит и спросит, прежде чем что-то устанавливать. Нужны платный тариф Claude и ChatGPT Plus или выше. Проверено на Windows, на настоящем Mac пока нет.
+Claude всё настроит и спросит, прежде чем что-то устанавливать. Нужны платный тариф Claude и ChatGPT Plus или выше. Установка и скрипт [проверяются](https://github.com/fshadrin/codex-handoff/actions/workflows/test.yml) на Windows, Mac и Linux после каждого изменения.
 
 <details>
 <summary><b>Удобнее в терминале?</b></summary>

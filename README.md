@@ -14,7 +14,7 @@ In the Claude app on your computer, open the **Code** tab, choose **Local**, and
 Read https://raw.githubusercontent.com/fshadrin/codex-handoff/main/SETUP.md and set up codex-handoff for me.
 ```
 
-Claude sets everything up and asks before it installs anything. You need a paid Claude plan and ChatGPT Plus or higher. It's tested on Windows, and not yet on a real Mac.
+Claude sets everything up and asks before it installs anything. You need a paid Claude plan and ChatGPT Plus or higher. The install and the script are [tested](https://github.com/fshadrin/codex-handoff/actions/workflows/test.yml) on Windows, Mac and Linux after every change.
 
 <details>
 <summary><b>Prefer the terminal?</b></summary>
