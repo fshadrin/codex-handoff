@@ -16,12 +16,17 @@ https://raw.githubusercontent.com/fshadrin/codex-handoff/main/SETUP.md 를 읽�
 
 유료 Claude 요금제와 ChatGPT Plus 이상의 요금제가 필요합니다. Windows에서 테스트했으며, 실제 Mac에서는 아직 테스트하지 못했습니다.
 
-**Git과 [Codex CLI](https://learn.chatgpt.com/docs/codex/cli)가 이미 설치되어 있고 Codex에 ChatGPT 계정으로 로그인했다면** 터미널에서 실행한 Claude Code에 아래 명령어를 한 줄씩 입력해 플러그인만 설치하면 됩니다.
+<details>
+<summary><b>터미널을 사용하시나요?</b></summary>
+
+Git과 [Codex CLI](https://learn.chatgpt.com/docs/codex/cli)가 이미 설치되어 있고 Codex에 ChatGPT 계정으로 로그인했다면, 터미널에서 실행한 Claude Code에 아래 명령어를 한 줄씩 입력하세요. Claude 플러그인 스토어가 아니라 이 GitHub 저장소에서 바로 설치됩니다.
 
 ```
 /plugin marketplace add fshadrin/codex-handoff
 /plugin install codex-handoff@codex-handoff
 ```
+
+</details>
 
 ## 왜 AI 모델을 두 개 쓰나요?
 

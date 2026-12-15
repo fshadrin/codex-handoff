@@ -8,20 +8,25 @@ codex-handoff is a Claude Code skill that puts Claude and OpenAI's Codex on the 
 
 ## Install
 
-In Claude Code in a terminal, on your own computer:
+In the Claude app on your computer, open the **Code** tab, choose **Local**, and paste this:
+
+```
+Read https://raw.githubusercontent.com/fshadrin/codex-handoff/main/SETUP.md and set up codex-handoff for me.
+```
+
+Claude sets everything up and asks before it installs anything. You need a paid Claude plan and ChatGPT Plus or higher. It's tested on Windows, and not yet on a real Mac.
+
+<details>
+<summary><b>Prefer the terminal?</b></summary>
+
+With Git and the [Codex CLI](https://learn.chatgpt.com/docs/codex/cli) installed and signed in with ChatGPT, run these in Claude Code. They install straight from this repo, not from the Claude plugin store.
 
 ```
 /plugin marketplace add fshadrin/codex-handoff
 /plugin install codex-handoff@codex-handoff
 ```
 
-You also need a paid Claude plan, Git and the [Codex CLI](https://learn.chatgpt.com/docs/codex/cli), signed in with ChatGPT Plus or higher. It's tested on Windows, and not yet on a real Mac.
-
-**Using the desktop app, or missing something?** Open the Code tab, choose Local, and paste this instead. Claude sets everything up and asks before it installs anything:
-
-```
-Read https://raw.githubusercontent.com/fshadrin/codex-handoff/main/SETUP.md and set up codex-handoff for me.
-```
+</details>
 
 ## Why two models
 

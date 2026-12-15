@@ -8,20 +8,25 @@ codex-handoff — это скилл для Claude Code, с которым Claude
 
 ## Установка
 
-В Claude Code в терминале, на своём компьютере:
+В приложении Claude на компьютере откройте вкладку **Code**, выберите **Local** и вставьте вот это:
+
+```
+Прочитай https://raw.githubusercontent.com/fshadrin/codex-handoff/main/SETUP.md и настрой мне codex-handoff.
+```
+
+Claude всё настроит и спросит, прежде чем что-то устанавливать. Нужны платный тариф Claude и ChatGPT Plus или выше. Проверено на Windows, на настоящем Mac пока нет.
+
+<details>
+<summary><b>Удобнее в терминале?</b></summary>
+
+Если Git и [Codex CLI](https://learn.chatgpt.com/docs/codex/cli) уже установлены и в Codex выполнен вход через ChatGPT, введите эти команды в Claude Code. Они ставят скилл прямо из этого репозитория, а не из магазина плагинов Claude.
 
 ```
 /plugin marketplace add fshadrin/codex-handoff
 /plugin install codex-handoff@codex-handoff
 ```
 
-Ещё нужны платный тариф Claude, Git и [Codex CLI](https://learn.chatgpt.com/docs/codex/cli) со входом через ChatGPT Plus или тариф выше. Проверено на Windows, на настоящем Mac пока нет.
-
-**Пользуетесь приложением или чего-то не хватает?** Откройте вкладку Code, выберите Local и отправьте вот это. Claude всё настроит и спросит, прежде чем что-то устанавливать:
-
-```
-Прочитай https://raw.githubusercontent.com/fshadrin/codex-handoff/main/SETUP.md и настрой мне codex-handoff.
-```
+</details>
 
 ## Зачем две модели
 
