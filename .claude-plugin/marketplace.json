@@ -1,8 +1,10 @@
 {
   "name": "codex-handoff",
-  "description": "Claude and Codex as one team",
+  "description": "Moved to fshadrin/skills. This catalog points there so existing installs keep working.",
   "owner": { "name": "fshadrin" },
   "plugins": [
-    { "name": "codex-handoff", "source": "./", "description": "Claude and OpenAI's Codex work as a team on your computer." }
+    { "name": "codex-handoff",
+      "source": { "source": "git-subdir", "url": "fshadrin/skills", "path": "plugins/codex-handoff" },
+      "description": "Claude and OpenAI's Codex work as a team on your computer." }
   ]
 }
